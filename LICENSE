@@ -1,0 +1,59 @@
+MIT License
+
+Copyright (c) 2026 PixelReveal Studio Contributors (buildwithtime)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+===============================================================================
+THIRD-PARTY DEPENDENCIES & NOTICES
+===============================================================================
+
+The original PixelReveal Studio source code above is licensed under the MIT
+License. This project uses the following third-party packages installed via npm
+(not vendored inside this repository):
+
+1. mp4-muxer (runtime dependency, ^5.2.2)
+   License: MIT
+   Copyright (c) 2023 Vanilagy
+   https://github.com/Vanilagy/mp4-muxer
+
+2. vite (build/development dependency, ^6.3.5, resolved 6.4.6)
+   License: MIT
+   https://github.com/vitejs/vite
+
+3. typescript (build/development dependency, ^5.8.3, resolved 5.9.3)
+   License: Apache-2.0 (build-time compiler only; not bundled at runtime)
+   https://github.com/microsoft/TypeScript
+
+===============================================================================
+CONCEPT ATTRIBUTION (NO CODE COPIED)
+===============================================================================
+
+No source code, fonts, or media assets were copied from reference repositories.
+High-level creative concepts were independently studied and reimplemented in
+original TypeScript; see RESEARCH.md for the complete audit:
+
+- avishek-coding/Ascii-Pixel — concept only (cell aspect ratio correction)
+- CameronFoxly/Ascii-Motion — concept only (local-first editor/export layout)
+- collidingScopes/ascii — concept only (WebCodecs + mp4-muxer decision)
+- sister-software/asciify — concept only (WebGL2 glyph atlas & Canvas2D fallback)
+- jjanousek/dither_app — concept only (ordered dithering & tonal controls)
+- Argupta99/creative-code-reels (credits @arpita_techai) — concept inspiration
+  for multilingual text portraits and the 12 Creative Experiences (100% original
+  TypeScript implementations; zero external AI images or copied source code).
