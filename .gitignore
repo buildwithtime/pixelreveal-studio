@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.local
+
+# Environment & credentials
+.env
+.env.*
+*.pem
+*.key
+*.jks
+*.keystore
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+tmp/
+temp/
+
+# Editor / IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Personal media & local exports (never commit user uploads or generated videos)
+uploads/
+exports/
+*.mp4
+*.webm
+*.mov
+*.mp3
+*.wav
+*.m4a
+*.ogg
+*.aac
+*.jpg
+*.jpeg
+*.webp
+!docs/screenshots/*.png
