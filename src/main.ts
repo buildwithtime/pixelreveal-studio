@@ -13,6 +13,7 @@ import {
   CHARACTER_SETS,
   COLOR_MODES,
   CREATIVE_EXPERIENCES,
+  DEFAULT_KRISHNA_MOTION,
   LOOK_PRESETS,
   OUTPUT_DIMENSIONS,
   TEXT_ANIMATION_PRESETS,
@@ -166,6 +167,7 @@ const DEFAULT_EXPERIENCE_SETTINGS: ExperienceSettings = {
   footerMessage: 'forever yours',
   interactiveBrush: true,
   backgroundColor: '#05070d',
+  krishnaMotion: { ...DEFAULT_KRISHNA_MOTION },
 };
 
 const PRESET_ICONS: Record<AnimationPresetId, string> = {
@@ -796,6 +798,61 @@ class PixelRevealApp {
       this.expSettings.seasonMode = (e.target as HTMLSelectElement).value as SeasonMode;
       this.previewEngine.setExperienceSettings(this.expSettings, this.transform.aspectRatio);
     });
+    const ensureKm = () => {
+      if (!this.expSettings.krishnaMotion) {
+        this.expSettings.krishnaMotion = { ...DEFAULT_KRISHNA_MOTION };
+      }
+      return this.expSettings.krishnaMotion;
+    };
+    el<HTMLInputElement>('inputKmFeatherEnabled').addEventListener('change', (e) => {
+      ensureKm().featherEnabled = (e.target as HTMLInputElement).checked;
+      this.previewEngine.setExperienceSettings(this.expSettings, this.transform.aspectRatio);
+    });
+    el<HTMLInputElement>('inputKmFeatherInt').addEventListener('input', (e) => {
+      const v = parseFloat((e.target as HTMLInputElement).value);
+      ensureKm().featherIntensity = v;
+      el('valKmFeatherInt').textContent = `${Math.round(v * 100)}%`;
+      this.previewEngine.setExperienceSettings(this.expSettings, this.transform.aspectRatio);
+    });
+    el<HTMLInputElement>('inputKmFeatherSpeed').addEventListener('input', (e) => {
+      const v = Math.round(parseFloat((e.target as HTMLInputElement).value));
+      ensureKm().featherSpeed = v;
+      el('valKmFeatherSpeed').textContent = `${v}×`;
+      this.previewEngine.setExperienceSettings(this.expSettings, this.transform.aspectRatio);
+    });
+    el<HTMLInputElement>('inputKmFeatherShimmer').addEventListener('input', (e) => {
+      const v = parseFloat((e.target as HTMLInputElement).value);
+      ensureKm().featherShimmer = v;
+      el('valKmFeatherShimmer').textContent = `${Math.round(v * 100)}%`;
+      this.previewEngine.setExperienceSettings(this.expSettings, this.transform.aspectRatio);
+    });
+    el<HTMLInputElement>('inputKmChakraEnabled').addEventListener('change', (e) => {
+      ensureKm().chakraEnabled = (e.target as HTMLInputElement).checked;
+      this.previewEngine.setExperienceSettings(this.expSettings, this.transform.aspectRatio);
+    });
+    el<HTMLInputElement>('inputKmChakraSpeed').addEventListener('input', (e) => {
+      const v = Math.round(parseFloat((e.target as HTMLInputElement).value));
+      ensureKm().chakraSpeed = v;
+      el('valKmChakraSpeed').textContent = `${v}×`;
+      this.previewEngine.setExperienceSettings(this.expSettings, this.transform.aspectRatio);
+    });
+    el<HTMLInputElement>('inputKmChakraGlow').addEventListener('input', (e) => {
+      const v = parseFloat((e.target as HTMLInputElement).value);
+      ensureKm().chakraGlow = v;
+      el('valKmChakraGlow').textContent = `${Math.round(v * 100)}%`;
+      this.previewEngine.setExperienceSettings(this.expSettings, this.transform.aspectRatio);
+    });
+    el<HTMLInputElement>('inputKmChakraTrail').addEventListener('input', (e) => {
+      const v = parseFloat((e.target as HTMLInputElement).value);
+      ensureKm().chakraTrail = v;
+      el('valKmChakraTrail').textContent = `${Math.round(v * 100)}%`;
+      this.previewEngine.setExperienceSettings(this.expSettings, this.transform.aspectRatio);
+    });
+    el<HTMLInputElement>('inputKmPreserveAspect').addEventListener('change', (e) => {
+      ensureKm().preserveOriginalAspect = (e.target as HTMLInputElement).checked;
+      this.syncKrishnaExperienceGrid();
+      this.previewEngine.setExperienceSettings(this.expSettings, this.transform.aspectRatio);
+    });
     el<HTMLInputElement>('inputExpOrbit').addEventListener('input', (e) => {
       const v = parseFloat((e.target as HTMLInputElement).value);
       this.expSettings.cameraOrbitSpeed = v;
@@ -1298,7 +1355,7 @@ class PixelRevealApp {
     if (!meta) return;
     this.expSettings.experienceId = id;
     this.expSettings.footerMessage = meta.defaultFooter;
-    if (this.animSettings.duration < 4 || this.animSettings.duration === 6) {
+    if (this.animSettings.duration < 4 || this.animSettings.duration === 6 || (id === 'krishna-divine-journey' && this.animSettings.duration < 12)) {
       this.animSettings.duration = meta.defaultDuration;
       el<HTMLInputElement>('inputDuration').value = String(meta.defaultDuration);
       el('valDuration').textContent = `${meta.defaultDuration.toFixed(1)}s`;
@@ -1307,7 +1364,10 @@ class PixelRevealApp {
     }
     this.renderExperienceCards();
     this.syncExperienceInputs();
-    if (meta.usesPortrait && this.imageEngine.hasSource()) {
+    if (id === 'krishna-divine-motion' || id === 'krishna-divine-journey') {
+      this.syncKrishnaExperienceGrid();
+    } else if (meta.usesPortrait && this.imageEngine.hasSource()) {
+      this.previewEngine.setExperienceAsciiGrid(null, null);
       const tGrid = this.textEngine.generate(this.imageEngine, this.transform, {
         ...this.textSettings,
         collection: id === 'sorry-portrait' ? 'sorry' : 'i-love-you',
@@ -1317,12 +1377,73 @@ class PixelRevealApp {
       });
       this.currentTextGrid = tGrid;
       this.previewEngine.setTextGrid(tGrid, this.textSettings);
+    } else {
+      this.previewEngine.setExperienceAsciiGrid(null, null);
     }
     this.emptyState.hidden = true;
     this.previewEngine.setExperienceSettings(this.expSettings, this.transform.aspectRatio);
     this.previewEngine.restart();
     el('playPauseBtn').textContent = '⏸';
     el('statGrid').textContent = `Scene: ${meta.shortLabel}`;
+  }
+
+  private getKrishnaOutputDims(aspect: AspectRatioMode, forceStandard = false): { width: number; height: number } | null {
+    const km = this.expSettings.krishnaMotion ?? DEFAULT_KRISHNA_MOTION;
+    if (forceStandard || !km.preserveOriginalAspect) {
+      return null;
+    }
+    if (!this.imageEngine.hasSource()) {
+      return this.expSettings.experienceId === 'krishna-divine-journey'
+        ? { width: 1280, height: 960 }
+        : null;
+    }
+    const meta = this.imageEngine.getMeta();
+    if (!meta) return null;
+    const maxDim = 1440;
+    const scale = Math.min(1, maxDim / Math.max(meta.width, meta.height));
+    const width = Math.max(256, Math.round((meta.width * scale) / 2) * 2);
+    const height = Math.max(256, Math.round((meta.height * scale) / 2) * 2);
+    void aspect;
+    return { width, height };
+  }
+
+  private syncKrishnaExperienceGrid(): void {
+    const customDims = this.getKrishnaOutputDims(this.transform.aspectRatio, false);
+    if (!this.imageEngine.hasSource()) {
+      this.previewEngine.setExperienceAsciiGrid(null, customDims);
+      if (customDims) {
+        el('exportResLabel').textContent = `${customDims.width} × ${customDims.height}`;
+        el('statAspectBadge').textContent = `4:3 · ${customDims.width}×${customDims.height}`;
+      }
+      return;
+    }
+    const krishnaRender: AsciiRenderSettings = {
+      ...this.renderSettings,
+      characterSetId: 'blocks',
+      colorMode: 'rgb',
+      columns: 185,
+      characterSize: 1.16,
+      letterSpacing: 0.96,
+      lineSpacing: 0.92,
+      brightness: 10,
+      contrast: 16,
+      colorAccuracy: 1.25,
+      gamma: 1.24,
+      edgeBoost: 0.42,
+      backgroundThreshold: 0.0,
+      dithering: true,
+    };
+    const grid = this.imageEngine.process(this.transform, krishnaRender, customDims ?? undefined);
+    this.currentGrid = grid;
+    this.previewEngine.setExperienceAsciiGrid(grid, customDims);
+    if (customDims) {
+      el('exportResLabel').textContent = `${customDims.width} × ${customDims.height}`;
+      el('statAspectBadge').textContent = `ORIG · ${customDims.width}×${customDims.height}`;
+    } else {
+      const std = OUTPUT_DIMENSIONS[this.transform.aspectRatio];
+      el('exportResLabel').textContent = `${std.width} × ${std.height}`;
+      el('statAspectBadge').textContent = `${this.transform.aspectRatio} · ${std.width}×${std.height}`;
+    }
   }
 
   private toggleExpLanguage(id: LanguageId): void {
@@ -1357,7 +1478,24 @@ class PixelRevealApp {
     el<HTMLSelectElement>('inputExpPalette').value = this.expSettings.palette;
     el<HTMLSelectElement>('inputExpSeason').value = this.expSettings.seasonMode;
     el<HTMLDivElement>('expSeasonWrap').hidden = !meta?.supportsSeasons;
+    el<HTMLDivElement>('expKrishnaMotionWrap').hidden = !meta?.supportsKrishnaMotion;
     el<HTMLLabelElement>('expBrushToggleWrap').hidden = !meta?.supportsBrush;
+    const km = this.expSettings.krishnaMotion ?? DEFAULT_KRISHNA_MOTION;
+    el<HTMLInputElement>('inputKmFeatherEnabled').checked = km.featherEnabled;
+    el<HTMLInputElement>('inputKmFeatherInt').value = String(km.featherIntensity);
+    el('valKmFeatherInt').textContent = `${Math.round(km.featherIntensity * 100)}%`;
+    el<HTMLInputElement>('inputKmFeatherSpeed').value = String(km.featherSpeed);
+    el('valKmFeatherSpeed').textContent = `${km.featherSpeed}×`;
+    el<HTMLInputElement>('inputKmFeatherShimmer').value = String(km.featherShimmer);
+    el('valKmFeatherShimmer').textContent = `${Math.round(km.featherShimmer * 100)}%`;
+    el<HTMLInputElement>('inputKmChakraEnabled').checked = km.chakraEnabled;
+    el<HTMLInputElement>('inputKmChakraSpeed').value = String(km.chakraSpeed);
+    el('valKmChakraSpeed').textContent = `${km.chakraSpeed}×`;
+    el<HTMLInputElement>('inputKmChakraGlow').value = String(km.chakraGlow);
+    el('valKmChakraGlow').textContent = `${Math.round(km.chakraGlow * 100)}%`;
+    el<HTMLInputElement>('inputKmChakraTrail').value = String(km.chakraTrail);
+    el('valKmChakraTrail').textContent = `${Math.round(km.chakraTrail * 100)}%`;
+    el<HTMLInputElement>('inputKmPreserveAspect').checked = km.preserveOriginalAspect;
     el<HTMLInputElement>('inputExpOrbit').value = String(this.expSettings.cameraOrbitSpeed);
     el('valExpOrbit').textContent = `${this.expSettings.cameraOrbitSpeed.toFixed(1)}×`;
     el<HTMLInputElement>('inputExpParticles').value = String(this.expSettings.particleScale);
@@ -1479,7 +1617,10 @@ class PixelRevealApp {
   private reprocessNow(restartAnim: boolean): void {
     if (this.mode === 'experience') {
       const meta = CREATIVE_EXPERIENCES.find((e) => e.id === this.expSettings.experienceId);
-      if (meta?.usesPortrait && this.imageEngine.hasSource()) {
+      if (this.expSettings.experienceId === 'krishna-divine-motion' || this.expSettings.experienceId === 'krishna-divine-journey') {
+        this.syncKrishnaExperienceGrid();
+      } else if (meta?.usesPortrait && this.imageEngine.hasSource()) {
+        this.previewEngine.setExperienceAsciiGrid(null, null);
         const tGrid = this.textEngine.generate(this.imageEngine, this.transform, {
           ...this.textSettings,
           collection: this.expSettings.experienceId === 'sorry-portrait' ? 'sorry' : 'i-love-you',
@@ -1957,7 +2098,32 @@ class PixelRevealApp {
         if (this.mode === 'experience') {
           const meta = CREATIVE_EXPERIENCES.find((e) => e.id === this.expSettings.experienceId);
           let expTextGrid: TextPortraitGrid | null = null;
-          if (meta?.usesPortrait && this.imageEngine.hasSource()) {
+          let expAsciiGrid: AsciiCellGrid | null = null;
+          let expCustomDims: { width: number; height: number } | null = null;
+          if ((this.expSettings.experienceId === 'krishna-divine-motion' || this.expSettings.experienceId === 'krishna-divine-journey') && this.imageEngine.hasSource()) {
+            expCustomDims = this.getKrishnaOutputDims(aspect, bothAspects);
+            const krishnaRender: AsciiRenderSettings = {
+              ...this.renderSettings,
+              characterSetId: 'blocks',
+              colorMode: 'rgb',
+              columns: 185,
+              characterSize: 1.16,
+              letterSpacing: 0.96,
+              lineSpacing: 0.92,
+              brightness: 10,
+              contrast: 16,
+              colorAccuracy: 1.25,
+              gamma: 1.24,
+              edgeBoost: 0.42,
+              backgroundThreshold: 0.0,
+              dithering: true,
+            };
+            expAsciiGrid = this.imageEngine.process(
+              { ...this.transform, aspectRatio: aspect },
+              krishnaRender,
+              expCustomDims ?? undefined,
+            );
+          } else if (meta?.usesPortrait && this.imageEngine.hasSource()) {
             expTextGrid = aspect === this.transform.aspectRatio && this.currentTextGrid
               ? this.currentTextGrid
               : this.textEngine.generate(this.imageEngine, { ...this.transform, aspectRatio: aspect }, {
@@ -1969,11 +2135,15 @@ class PixelRevealApp {
                 });
           }
           result = await this.exportEngine.exportExperienceVideo(
-            { ...this.expSettings, languages: [...this.expSettings.languages] },
+            {
+              ...this.expSettings,
+              languages: [...this.expSettings.languages],
+              ...(this.expSettings.krishnaMotion ? { krishnaMotion: { ...this.expSettings.krishnaMotion } } : {}),
+            },
             { ...this.animSettings },
             { fps, bitrateMbps, aspectRatio: aspect, duration: this.animSettings.duration, includeAudio: this.audioEngine.hasAudio() },
             onProg,
-            { ...expOpts, textPortraitGrid: expTextGrid },
+            { ...expOpts, textPortraitGrid: expTextGrid, asciiGrid: expAsciiGrid, outputDims: expCustomDims },
           );
         } else if (this.mode === 'text') {
           const tGrid = aspect === this.transform.aspectRatio && this.currentTextGrid

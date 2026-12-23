@@ -2,6 +2,14 @@
 
 All notable changes to **PixelReveal Studio** are documented in this file.
 
+## [1.1.0] — 2026-12-23
+
+### Added
+- **Krishna Divine Motion (`krishna-divine-motion`):** Pure ASCII-forever recreation preserving the character composition completely still (`0.00%` drift on face, crown, jewellery, clothing, raised hand, ring, and cosmic background) while independently animating the **Mor Pankh** (cantilever sway, tip flutter, iridescent shimmer) and **Sudarshan Chakra** (continuous spinning ASCII spokes/blades, golden glow, controlled light trails) with exact integer-cycle seamless looping (`t=0 === t=1`).
+- **Krishna: The Divine Journey (`krishna-divine-journey`):** 9-scene continuous cinematic ASCII storytelling experience (*The Universe → Earth Formation → Zoom into India → Journey to Vrindavan → Krishna's Childhood → The Demon Encounter → Divine Transformation → Final Krishna Revelation → Divine Finale*) with normalized camera/transition timeline, recognizable India/Sri Lanka tricolor ASCII map with Vrindavan beacon, and seamless handoff to `krishna-divine-motion`.
+- **Independent Controls & Original Aspect Preservation:** Dedicated Mor Pankh and Sudarshan Chakra toggles/sliders plus optional `customOutputDims` pixel-space crop mapping in `ImageProcessingEngine` so `1280×1024`, `1280×960`, `9:16`, and `16:9` export accurately without vertical cropping.
+- **Automated Tests:** Expanded test suite to `12 / 12` covering region isolation, stem anchor stability, seamless loops, independent toggles, continuous 9-scene timeline coverage (zero dark gaps), and India/Vrindavan geography.
+
 ## [1.0.0] — 2026-12-23
 
 First public release of **PixelReveal Studio** unifying ASCII Portrait, High-Fidelity Text Portrait, and 12 Creative Experiences.

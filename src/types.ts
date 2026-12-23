@@ -251,7 +251,9 @@ export type CreativeExperienceId =
   | 'code-sakura'
   | 'her-garden'
   | 'one-tree-four-seasons'
-  | 'krishna-beats';
+  | 'krishna-beats'
+  | 'krishna-divine-motion'
+  | 'krishna-divine-journey';
 
 export type ExperienceCategory = 'portraits' | 'trees' | 'cosmic' | 'botanical' | 'audio';
 
@@ -268,6 +270,7 @@ export interface CreativeExperienceMeta {
   usesPortrait: boolean;
   supportsBrush: boolean;
   supportsSeasons?: boolean;
+  supportsKrishnaMotion?: boolean;
   defaultDuration: number;
   defaultFooter: string;
   description: string;
@@ -419,7 +422,64 @@ export const CREATIVE_EXPERIENCES: CreativeExperienceMeta[] = [
     defaultFooter: 'राधे कृष्ण',
     description: 'Procedural beat-synced radiant window, rising silhouette halo, shockwave pulses, golden embers, and Hindi word particles.',
   },
+  {
+    id: 'krishna-divine-motion',
+    label: 'Krishna Divine Motion',
+    shortLabel: 'Krishna Motion',
+    category: 'portraits',
+    icon: '✺ॐ',
+    usesPortrait: true,
+    supportsBrush: false,
+    supportsKrishnaMotion: true,
+    defaultDuration: 8,
+    defaultFooter: '',
+    description: 'Pure ASCII recreation preserving Krishna’s face, crown, jewellery, and hand completely still while animating the Mor Pankh feather and spinning Sudarshan Chakra independently.',
+  },
+  {
+    id: 'krishna-divine-journey',
+    label: 'Krishna: The Divine Journey',
+    shortLabel: 'Divine Journey',
+    category: 'portraits',
+    icon: '◎→ॐ',
+    usesPortrait: true,
+    supportsBrush: false,
+    supportsKrishnaMotion: true,
+    defaultDuration: 24,
+    defaultFooter: '',
+    description: '9-scene continuous ASCII story: Universe → Earth → India → Vrindavan → Childhood → Demon Encounter → Transformation → Krishna Portrait Revelation & Divine Finale.',
+  },
 ];
+
+export interface KrishnaMotionSettings {
+  featherEnabled: boolean;
+  /** Gentle sway amplitude [0..1]. */
+  featherIntensity: number;
+  /** Integer seamless loop cycles per animation duration [1..6]. */
+  featherSpeed: number;
+  /** Iridescent peacock colour shimmer intensity [0..1]. */
+  featherShimmer: number;
+  chakraEnabled: boolean;
+  /** Integer seamless loop rotations per animation duration [1..12]. */
+  chakraSpeed: number;
+  /** Golden chakra illumination & halo intensity [0..1.5]. */
+  chakraGlow: number;
+  /** Controlled curved light-trail intensity [0..1]. */
+  chakraTrail: number;
+  /** Preserve the uploaded reference image aspect ratio when active. */
+  preserveOriginalAspect: boolean;
+}
+
+export const DEFAULT_KRISHNA_MOTION: KrishnaMotionSettings = {
+  featherEnabled: true,
+  featherIntensity: 0.65,
+  featherSpeed: 2,
+  featherShimmer: 0.72,
+  chakraEnabled: true,
+  chakraSpeed: 4,
+  chakraGlow: 0.9,
+  chakraTrail: 0.65,
+  preserveOriginalAspect: true,
+};
 
 export interface ExperienceSettings {
   experienceId: CreativeExperienceId;
@@ -434,6 +494,8 @@ export interface ExperienceSettings {
   footerMessage: string;
   interactiveBrush: boolean;
   backgroundColor: string;
+  /** Independent Mor Pankh & Sudarshan Chakra controls (used by krishna-divine-motion). */
+  krishnaMotion?: KrishnaMotionSettings;
 }
 
 export interface ExperienceRecipe {

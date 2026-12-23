@@ -1,5 +1,6 @@
 import type { ResolvedPhrase } from '../data/textPhrases.ts';
 import type {
+  AsciiCellGrid,
   ExperiencePaletteId,
   ExperienceSettings,
   GlowQuality,
@@ -99,6 +100,8 @@ export interface CreativeExperienceContext {
   fontFamily: string;
   /** Pure text portrait grid supplied ONLY to portrait-based experiences (no bitmaps!). */
   textPortraitGrid?: TextPortraitGrid | null;
+  /** Pure ASCII cell grid supplied ONLY to ASCII-based experiences like krishna-divine-motion (no bitmaps!). */
+  asciiGrid?: AsciiCellGrid | null;
   /** Optional interactive pointer reveal coordinate (live preview only). */
   hoverPoint?: { x: number; y: number; radius: number } | null;
   exitDissolve: boolean;

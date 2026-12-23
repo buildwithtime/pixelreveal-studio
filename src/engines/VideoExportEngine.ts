@@ -461,11 +461,15 @@ export class VideoExportEngine {
       audioSettings?: AudioSettings;
       overlaySettings?: TitleOverlaySettings;
       textPortraitGrid?: TextPortraitGrid | null;
+      asciiGrid?: AsciiCellGrid | null;
+      outputDims?: { width: number; height: number } | null;
     },
   ): Promise<ExportResult> {
     this.cancelled = false;
 
-    const { width, height } = OUTPUT_DIMENSIONS[exportSettings.aspectRatio];
+    const rawDims = options?.outputDims ?? OUTPUT_DIMENSIONS[exportSettings.aspectRatio];
+    const width = Math.max(256, Math.round(rawDims.width / 2) * 2);
+    const height = Math.max(256, Math.round(rawDims.height / 2) * 2);
     const fps = Math.max(15, Math.min(60, Math.round(exportSettings.fps)));
     const duration = Math.max(1, Math.min(60, exportSettings.duration));
     const totalFrames = Math.max(1, Math.round(duration * fps));
@@ -564,6 +568,7 @@ export class VideoExportEngine {
         quality: glowQuality,
         exitDissolve: animSettings.exitDissolve,
         textPortraitGrid: options?.textPortraitGrid,
+        asciiGrid: options?.asciiGrid,
         hoverPoint: null,
       });
 

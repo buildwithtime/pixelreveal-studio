@@ -1,8 +1,10 @@
 import { buildPhraseList, SUPPORTED_LANGUAGES } from '../data/textPhrases.ts';
-import type { CreativeExperienceId, ExperienceSettings, GlowQuality, TextPortraitGrid } from '../types.ts';
+import type { AsciiCellGrid, CreativeExperienceId, ExperienceSettings, GlowQuality, TextPortraitGrid } from '../types.ts';
 import { renderHerGarden, renderLoveWordsFlower, renderParticleRoseBouquet } from './botanicals.ts';
 import { renderIMissYouUniverse, renderLoveHeart3D, renderSorryTeddy } from './cosmicHearts.ts';
 import { renderKrishnaBeats } from './krishnaBeats.ts';
+import { renderKrishnaDivineJourney } from './krishnaDivineJourney.ts';
+import { renderKrishnaDivineMotion } from './krishnaDivineMotion.ts';
 import { renderChristmasTreeSentences, renderCodeSakura, renderOneTreeFourSeasons } from './natureTrees.ts';
 import { renderLoveLetterPortrait, renderSorryPortrait } from './portraits.ts';
 import { clamp01, EXPERIENCE_PALETTES, type CreativeExperienceContext } from './types.ts';
@@ -22,6 +24,8 @@ export const EXPERIENCE_RENDERERS: Record<CreativeExperienceId, ExperienceRender
   'her-garden': renderHerGarden,
   'one-tree-four-seasons': renderOneTreeFourSeasons,
   'krishna-beats': renderKrishnaBeats,
+  'krishna-divine-motion': renderKrishnaDivineMotion,
+  'krishna-divine-journey': renderKrishnaDivineJourney,
 };
 
 const REFERENCE_EXPERIENCE_SEC = 10.0;
@@ -69,6 +73,7 @@ export function renderCreativeExperience(opts: {
   quality: GlowQuality;
   exitDissolve: boolean;
   textPortraitGrid?: TextPortraitGrid | null;
+  asciiGrid?: AsciiCellGrid | null;
   hoverPoint?: { x: number; y: number; radius: number } | null;
 }): void {
   const { ctx, width, height, settings, beatEnergy, glowIntensity, quality, exitDissolve } = opts;
@@ -102,6 +107,7 @@ export function renderCreativeExperience(opts: {
     phrases,
     fontFamily,
     textPortraitGrid: opts.textPortraitGrid,
+    asciiGrid: opts.asciiGrid,
     hoverPoint: opts.hoverPoint,
     exitDissolve,
   });

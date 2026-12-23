@@ -1,11 +1,11 @@
-# PixelReveal Studio (`v1.0.0`)
+# PixelReveal Studio (`v1.1.0`)
 
-A local-first creative web studio that transforms uploaded photographs into detailed, colourful **ASCII Portraits**, high-clarity multilingual **Text Portraits**, and **12 animated Creative Experiences** — exporting crisp **PNG snapshots** and deterministic **H.264 + AAC MP4 videos** (`1080×1920` 9:16 and `1920×1080` 16:9) directly in your browser.
+A local-first creative web studio that transforms uploaded photographs into detailed, colourful **ASCII Portraits**, high-clarity multilingual **Text Portraits**, and **14 animated Creative Experiences** — exporting crisp **PNG snapshots** and deterministic **H.264 + AAC MP4 videos** (`1080×1920` 9:16, `1920×1080` 16:9, or original image aspect ratio) directly in your browser.
 
 > **Core Philosophy — ASCII & Typography Forever:** Uploaded photographs are **never** drawn directly into preview frames or exported videos. Images are sampled once in memory into pure character indices, RGB colours, luminance, and edge saliency maps.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-cyan.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-v1.0.0-indigo.svg)](RELEASE_NOTES.md)
+[![Version](https://img.shields.io/badge/Version-v1.1.0-indigo.svg)](RELEASE_NOTES.md)
 [![Local-First](https://img.shields.io/badge/Privacy-100%25%20Local--First-emerald.svg)](PRIVACY.md)
 
 ## Screenshots
@@ -35,7 +35,7 @@ A local-first creative web studio that transforms uploaded photographs into deta
 - **Full Typography & Portrait Controls:** Custom phrases/names, 5 predefined collections (`I LOVE YOU`, `I MISS YOU`, `SORRY`, `FOREVER`, `HAPPY BIRTHDAY`), min/max font size, weight, letter/word/line spacing, tilt rotation, orientation modes, facial detail, likeness, edge preservation, monochrome/duotone/sampled colour modes, and automatic export supersampling.
 - **6 Text Animations:** `Love Letter Reveal`, `Floating Words`, `Color Reveal`, `Particle Text`, `Word Rain`, and `Heartbeat Text`.
 
-### 3. 12 Creative Experiences
+### 3. 14 Creative Experiences
 1. `Love Letter Portrait` — multilingual love portrait sweep + interactive hover colour brush
 2. `Sorry Portrait` — crimson-rose apology portrait sweep + hover brush + beating `please forgive me` footer
 3. `Christmas Tree Sentences` — 3D spiral tree in multilingual sentences, lights, gifts, snow, and star
@@ -48,6 +48,8 @@ A local-first creative web studio that transforms uploaded photographs into deta
 10. `Her Garden` — glowing flower valley transitioning golden hour → sunset → moonlit night + fireflies
 11. `One Tree Four Seasons` — single tree cycling across Spring, Summer, Autumn, and Winter
 12. `Krishna Beats` — 100% procedural beat-synced mandala, peacock-feather crown, bansuri silhouette, embers & Devanagari particles (zero external AI images)
+13. `Krishna Divine Motion` — pure ASCII portrait preserving face, crown, jewellery & hand completely still while independently animating Mor Pankh sway/shimmer and spinning Sudarshan Chakra
+14. `Krishna: The Divine Journey` — 9-scene continuous ASCII story (*Universe → Earth → India → Vrindavan → Childhood → Demon Encounter → Transformation → Portrait Revelation → Divine Finale*)
 
 ### 4. Audio, Overlays, Exports & Recipes
 - **Local Background Audio:** `.mp3`, `.wav`, `.m4a`, `.ogg`, `.aac`, `.webm` decoded in memory; waveform preview, volume, trim offset, fade-in/out, mute, loop sync, deterministic 30 Hz RMS beat-reactive glow, and muxed **48 kHz stereo AAC-LC**.

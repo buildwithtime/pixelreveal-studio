@@ -39,6 +39,8 @@ export class PreviewEngine {
   private experienceCtx: CanvasRenderingContext2D | null = null;
   private experienceSettings: ExperienceSettings | null = null;
   private experienceAspect: AspectRatioMode = '9:16';
+  private experienceCustomDims: { width: number; height: number } | null = null;
+  private experienceAsciiGrid: AsciiCellGrid | null = null;
   private hoverPoint: { x: number; y: number; radius: number } | null = null;
   private textAnimEngine = new TextPortraitAnimationEngine();
   private mode: StudioMode = 'ascii';
@@ -127,11 +129,22 @@ export class PreviewEngine {
   }
 
   public setExperienceSettings(settings: ExperienceSettings, aspect: AspectRatioMode): void {
-    this.experienceSettings = { ...settings, languages: [...settings.languages] };
+    this.experienceSettings = {
+      ...settings,
+      languages: [...settings.languages],
+      ...(settings.krishnaMotion ? { krishnaMotion: { ...settings.krishnaMotion } } : {}),
+    };
     this.experienceAspect = aspect;
     this.syncCanvasSize();
     this.renderCurrent();
     this.emitStats(true);
+  }
+
+  public setExperienceAsciiGrid(grid: AsciiCellGrid | null, customDims: { width: number; height: number } | null = null): void {
+    this.experienceAsciiGrid = grid;
+    this.experienceCustomDims = customDims;
+    this.syncCanvasSize();
+    this.renderCurrent();
   }
 
   public setHoverPoint(point: { x: number; y: number; radius: number } | null): void {
@@ -175,6 +188,8 @@ export class PreviewEngine {
   public clearGrid(): void {
     this.grid = null;
     this.textGrid = null;
+    this.experienceAsciiGrid = null;
+    this.experienceCustomDims = null;
     this.playing = false;
     this.progress = 0;
     this.lastInstances = 0;
@@ -289,7 +304,9 @@ export class PreviewEngine {
     const activeOut = this.mode === 'text'
       ? this.textGrid
       : this.mode === 'experience'
-        ? { outputWidth: OUTPUT_DIMENSIONS[this.experienceAspect].width, outputHeight: OUTPUT_DIMENSIONS[this.experienceAspect].height }
+        ? this.experienceCustomDims
+          ? { outputWidth: this.experienceCustomDims.width, outputHeight: this.experienceCustomDims.height }
+          : { outputWidth: OUTPUT_DIMENSIONS[this.experienceAspect].width, outputHeight: OUTPUT_DIMENSIONS[this.experienceAspect].height }
         : this.grid;
     if (!activeOut) return;
     const refEl = this.mode === 'text' && this.textCanvas
@@ -423,6 +440,7 @@ export class PreviewEngine {
         quality: this.glowQuality,
         exitDissolve: this.animSettings.exitDissolve,
         textPortraitGrid: this.textGrid,
+        asciiGrid: this.experienceAsciiGrid,
         hoverPoint: this.hoverPoint,
       });
       this.lastInstances = 1;
@@ -464,7 +482,7 @@ export class PreviewEngine {
       if (!this.experienceSettings) {
         return Promise.reject(new Error('No Creative Experience active to capture.'));
       }
-      const dims = OUTPUT_DIMENSIONS[this.experienceAspect];
+      const dims = this.experienceCustomDims ?? OUTPUT_DIMENSIONS[this.experienceAspect];
       const offscreen = document.createElement('canvas');
       offscreen.width = dims.width;
       offscreen.height = dims.height;
@@ -481,6 +499,7 @@ export class PreviewEngine {
         quality: this.glowQuality,
         exitDissolve: this.animSettings.exitDissolve,
         textPortraitGrid: this.textGrid,
+        asciiGrid: this.experienceAsciiGrid,
         hoverPoint: null,
       });
       if (this.overlaySettings?.enabled) {

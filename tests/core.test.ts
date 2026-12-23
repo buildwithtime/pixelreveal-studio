@@ -8,7 +8,24 @@ import { computeSobelEdgeMap } from '../src/engines/TextPortraitEngine.ts';
 import { TextPortraitAnimationEngine } from '../src/engines/TextPortraitAnimationEngine.ts';
 import { renderCreativeExperience } from '../src/experiences/registry.ts';
 import {
+  computeChakraRotation,
+  computeFeatherOffset,
+  DEFAULT_KRISHNA_REGIONS,
+  getFeatherMaskWeight,
+  isInChakraMask,
+} from '../src/experiences/krishnaDivineMotion.ts';
+import {
+  classifyWorldLand,
+  evaluateJourneyTimeline,
+  getPrimaryScene,
+  INDIA_POLYGON,
+  JOURNEY_SCENES,
+  pointInPolygon,
+  VRINDAVAN_IN_INDIA,
+} from '../src/experiences/krishnaJourneyData.ts';
+import {
   CREATIVE_EXPERIENCES,
+  DEFAULT_KRISHNA_MOTION,
   TEXT_ANIMATION_PRESETS,
   type TextPortraitGrid,
   type TextWordCell,
@@ -640,8 +657,8 @@ function createMockCanvasContext(): CanvasRenderingContext2D {
   return ctx as unknown as CanvasRenderingContext2D;
 }
 
-test('all 12 Creative Experiences render cleanly in 9:16 and 16:9 and round-trip experience recipes', () => {
-  assert.equal(CREATIVE_EXPERIENCES.length, 12);
+test('all 14 Creative Experiences render cleanly in 9:16 and 16:9 and round-trip experience recipes', () => {
+  assert.equal(CREATIVE_EXPERIENCES.length, 14);
   const ctx = createMockCanvasContext();
   const dims = [
     { width: 1080, height: 1920 },
@@ -729,5 +746,131 @@ test('all 12 Creative Experiences render cleanly in 9:16 and 16:9 and round-trip
   if (parsed.schema === 'pixelreveal-experience-recipe/v1') {
     assert.equal(parsed.experienceSettings.experienceId, 'one-tree-four-seasons');
     assert.equal(parsed.experienceSettings.seasonMode, 'autumn');
+  }
+});
+
+test('Krishna Divine Motion isolates Mor Pankh and Sudarshan Chakra with seamless loops and zero body movement', () => {
+  const cfg = { ...DEFAULT_KRISHNA_MOTION };
+
+  // 1. Unrelated Krishna anatomy MUST stay strictly frozen outside both masks.
+  const frozenPoints = [
+    { name: 'face', x: 0.52, y: 0.44 },
+    { name: 'eyes', x: 0.49, y: 0.42 },
+    { name: 'smile', x: 0.51, y: 0.50 },
+    { name: 'tilak', x: 0.515, y: 0.375 },
+    { name: 'crown jewel', x: 0.52, y: 0.315 },
+    { name: 'crown center', x: 0.535, y: 0.215 },
+    { name: 'finger tip below chakra', x: 0.233, y: 0.392 },
+    { name: 'raised hand ring', x: 0.22, y: 0.44 },
+    { name: 'bracelet / arm', x: 0.21, y: 0.62 },
+    { name: 'pearl necklaces', x: 0.54, y: 0.71 },
+    { name: 'pitambara garment', x: 0.44, y: 0.84 },
+    { name: 'background nebula', x: 0.82, y: 0.45 },
+  ];
+  for (const pt of frozenPoints) {
+    assert.equal(getFeatherMaskWeight(pt.x, pt.y), 0, `${pt.name} must NOT be inside Mor Pankh mask`);
+    assert.equal(isInChakraMask(pt.x, pt.y), false, `${pt.name} must NOT be inside Sudarshan Chakra mask`);
+    const off = computeFeatherOffset(pt.x, pt.y, 0.25, cfg);
+    assert.equal(off.dx, 0, `${pt.name} must have zero feather dx`);
+    assert.equal(off.dy, 0, `${pt.name} must have zero feather dy`);
+  }
+
+  // 2. Active centers & feather stem anchor stability.
+  assert.ok(isInChakraMask(DEFAULT_KRISHNA_REGIONS.chakra.cx, DEFAULT_KRISHNA_REGIONS.chakra.cy));
+  assert.ok(getFeatherMaskWeight(0.42, 0.14) > 0.5, 'Feather tip must have strong mask weight');
+  const stemOff = computeFeatherOffset(
+    DEFAULT_KRISHNA_REGIONS.feather.anchorX,
+    DEFAULT_KRISHNA_REGIONS.feather.anchorY,
+    0.25,
+    cfg,
+  );
+  assert.equal(stemOff.dx, 0, 'Feather stem tucked into crown must remain anchored (dx=0)');
+  assert.equal(stemOff.dy, 0, 'Feather stem tucked into crown must remain anchored (dy=0)');
+
+  // 3. Feather tip visibly moves during mid-cycle.
+  const tipMid = computeFeatherOffset(0.42, 0.14, 0.125, cfg);
+  assert.ok(Math.abs(tipMid.dx) > 0.001, 'Feather tip must sway during cycle');
+
+  // 4. Seamless looping: t=0 and t=1 match identically for both elements.
+  const tip0 = computeFeatherOffset(0.42, 0.14, 0, cfg);
+  const tip1 = computeFeatherOffset(0.42, 0.14, 1, cfg);
+  assert.ok(Math.abs(tip0.dx - tip1.dx) < 1e-9, 'Feather dx must loop seamlessly');
+  assert.ok(Math.abs(tip0.dy - tip1.dy) < 1e-9, 'Feather dy must loop seamlessly');
+  assert.ok(Math.abs(tip0.shimmer - tip1.shimmer) < 1e-9, 'Feather shimmer must loop seamlessly');
+
+  const c0 = computeChakraRotation(0, cfg);
+  const c1 = computeChakraRotation(1, cfg);
+  assert.ok(Math.abs(Math.sin(c0) - Math.sin(c1)) < 1e-9, 'Chakra sin(angle) must loop seamlessly');
+  assert.ok(Math.abs(Math.cos(c0) - Math.cos(c1)) < 1e-9, 'Chakra cos(angle) must loop seamlessly');
+
+  // 5. True independence: disabling one never affects the other.
+  const featherOff = { ...cfg, featherEnabled: false, chakraEnabled: true };
+  assert.equal(computeFeatherOffset(0.42, 0.14, 0.25, featherOff).dx, 0);
+  assert.ok(computeChakraRotation(0.25, featherOff) > 0);
+
+  const chakraOff = { ...cfg, featherEnabled: true, chakraEnabled: false };
+  assert.equal(computeChakraRotation(0.25, chakraOff), 0);
+  assert.ok(Math.abs(computeFeatherOffset(0.42, 0.14, 0.125, chakraOff).dx) > 0.001);
+});
+
+test('Krishna: The Divine Journey timeline is continuous across all 9 scenes with valid India/Vrindavan geography', () => {
+  assert.equal(JOURNEY_SCENES.length, 9);
+
+  // Zero dead black gaps anywhere across [0..1]
+  for (let i = 0; i <= 100; i++) {
+    const t = i / 100;
+    const active = evaluateJourneyTimeline(t);
+    assert.ok(active.length >= 1, `Gap in journey timeline at t=${t}`);
+    const maxOp = Math.max(...active.map((a) => a.opacity));
+    assert.ok(maxOp > 0.45, `Too dim during transition at t=${t} (maxOp=${maxOp})`);
+  }
+
+  // Exact story ordering check at each scene midpoint
+  const expectedIds = [
+    'universe', 'earth', 'india', 'vrindavan', 'childhood',
+    'demon', 'transform', 'revelation', 'finale',
+  ];
+  for (let i = 0; i < JOURNEY_SCENES.length; i++) {
+    const s = JOURNEY_SCENES[i];
+    const mid = (s.start + s.end) * 0.5;
+    assert.equal(getPrimaryScene(mid).def.id, expectedIds[i], `Wrong primary scene at midpoint of ${expectedIds[i]}`);
+  }
+
+  // Geographic sanity checks for India silhouette & Vrindavan beacon
+  assert.ok(pointInPolygon(VRINDAVAN_IN_INDIA.x, VRINDAVAN_IN_INDIA.y, INDIA_POLYGON), 'Vrindavan beacon must sit inside India polygon');
+  assert.equal(classifyWorldLand(27.58, 77.70), 2, 'Vrindavan lat/lon must classify as India highlight (2)');
+  assert.equal(classifyWorldLand(0, 0), 0, 'Atlantic equator must classify as ocean (0)');
+
+  // Render check at 1280x960 reference size across all 9 scene midpoints
+  const ctx = createMockCanvasContext();
+  for (const s of JOURNEY_SCENES) {
+    assert.doesNotThrow(() => {
+      renderCreativeExperience({
+        ctx,
+        width: 1280,
+        height: 960,
+        t: (s.start + s.end) * 0.5,
+        settings: {
+          experienceId: 'krishna-divine-journey',
+          customPhrase: '',
+          languages: ['en', 'hi'],
+          palette: 'signature',
+          seasonMode: 'cycle',
+          cameraOrbitSpeed: 1,
+          particleScale: 1,
+          beatReactive: true,
+          showFooterMessage: false,
+          footerMessage: '',
+          interactiveBrush: false,
+          backgroundColor: '#04050a',
+          krishnaMotion: { ...DEFAULT_KRISHNA_MOTION },
+        },
+        beatEnergy: 0,
+        glowIntensity: 0.75,
+        quality: 'fast',
+        exitDissolve: false,
+        asciiGrid: null,
+      });
+    }, `Journey scene ${s.id} threw at 1280x960`);
   }
 });

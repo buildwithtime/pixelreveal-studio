@@ -155,7 +155,7 @@
             <div id="textPresetGrid" class="preset-grid" hidden></div>
             <div id="experiencePickerWrap" hidden>
               <div class="exp-filter-row" id="expCategoryFilter">
-                <button type="button" data-cat="all" class="exp-pill active">All (12)</button>
+                <button type="button" data-cat="all" class="exp-pill active">All (14)</button>
                 <button type="button" data-cat="portraits" class="exp-pill">Portraits</button>
                 <button type="button" data-cat="trees" class="exp-pill">Trees</button>
                 <button type="button" data-cat="cosmic" class="exp-pill">Cosmic</button>
@@ -766,6 +766,72 @@
                 <option value="autumn">Autumn · Amber Leaves</option>
                 <option value="winter">Winter · Frost &amp; Snow</option>
               </select>
+            </div>
+
+            <div class="control-group audio-card" id="expKrishnaMotionWrap" hidden>
+              <div class="label-row">
+                <label class="check-label">
+                  <input id="inputKmFeatherEnabled" type="checkbox" checked />
+                  <span class="control-label">Mor Pankh (Feather)</span>
+                </label>
+              </div>
+              <div class="two-col">
+                <div class="slider-group">
+                  <div class="label-row">
+                    <label for="inputKmFeatherInt">Sway</label>
+                    <output id="valKmFeatherInt">65%</output>
+                  </div>
+                  <input id="inputKmFeatherInt" type="range" min="0" max="1" step="0.02" value="0.65" />
+                </div>
+                <div class="slider-group">
+                  <div class="label-row">
+                    <label for="inputKmFeatherSpeed">Speed</label>
+                    <output id="valKmFeatherSpeed">2×</output>
+                  </div>
+                  <input id="inputKmFeatherSpeed" type="range" min="1" max="6" step="1" value="2" />
+                </div>
+              </div>
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputKmFeatherShimmer">Iridescent Shimmer</label>
+                  <output id="valKmFeatherShimmer">72%</output>
+                </div>
+                <input id="inputKmFeatherShimmer" type="range" min="0" max="1" step="0.02" value="0.72" />
+              </div>
+
+              <div class="label-row">
+                <label class="check-label">
+                  <input id="inputKmChakraEnabled" type="checkbox" checked />
+                  <span class="control-label">Sudarshan Chakra</span>
+                </label>
+              </div>
+              <div class="two-col">
+                <div class="slider-group">
+                  <div class="label-row">
+                    <label for="inputKmChakraSpeed">Spin</label>
+                    <output id="valKmChakraSpeed">4×</output>
+                  </div>
+                  <input id="inputKmChakraSpeed" type="range" min="1" max="12" step="1" value="4" />
+                </div>
+                <div class="slider-group">
+                  <div class="label-row">
+                    <label for="inputKmChakraGlow">Glow</label>
+                    <output id="valKmChakraGlow">90%</output>
+                  </div>
+                  <input id="inputKmChakraGlow" type="range" min="0" max="1.5" step="0.05" value="0.9" />
+                </div>
+              </div>
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputKmChakraTrail">Light Trail Intensity</label>
+                  <output id="valKmChakraTrail">65%</output>
+                </div>
+                <input id="inputKmChakraTrail" type="range" min="0" max="1" step="0.02" value="0.65" />
+              </div>
+              <label class="check-label">
+                <input id="inputKmPreserveAspect" type="checkbox" checked />
+                <span>Preserve Original Image Aspect Ratio</span>
+              </label>
             </div>
 
             <div class="control-group">

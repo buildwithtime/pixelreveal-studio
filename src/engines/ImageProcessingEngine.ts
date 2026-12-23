@@ -322,7 +322,11 @@ export class ImageProcessingEngine {
    * The output contains zero photographic pixel buffers — only RGB color tuples,
    * luminance values, and character indices.
    */
-  public process(transform: ImageTransform, settings: AsciiRenderSettings): AsciiCellGrid {
+  public process(
+    transform: ImageTransform,
+    settings: AsciiRenderSettings,
+    customOutputDims?: { width: number; height: number },
+  ): AsciiCellGrid {
     if (!this.sourceBitmap || !this.sourceMeta) {
       throw new Error('No source image loaded.');
     }
@@ -332,7 +336,12 @@ export class ImageProcessingEngine {
       this.cachedGlyphAspect = measureGlyphAspect(settings.fontFamily);
     }
 
-    const { width: outputWidth, height: outputHeight } = OUTPUT_DIMENSIONS[transform.aspectRatio];
+    const { width: outputWidth, height: outputHeight } = customOutputDims
+      ? {
+          width: Math.max(256, Math.round(customOutputDims.width / 2) * 2),
+          height: Math.max(256, Math.round(customOutputDims.height / 2) * 2),
+        }
+      : OUTPUT_DIMENSIONS[transform.aspectRatio];
     const targetAspect = outputWidth / outputHeight;
 
     const cols = Math.max(24, Math.min(260, Math.round(settings.columns)));
@@ -356,13 +365,26 @@ export class ImageProcessingEngine {
     ctx.fillStyle = settings.backgroundColor;
     ctx.fillRect(0, 0, cols, rows);
 
-    const crop = computeAspectCrop(
-      this.sourceMeta.width,
-      this.sourceMeta.height,
-      cols,
-      rows,
-      transform,
-    );
+    // When customOutputDims is supplied (e.g. Krishna Divine Motion preserving source aspect ratio),
+    // compute the crop in true pixel aspect space rather than tall-cell (cols × rows) grid space
+    // so the full Mor Pankh feather & Sudarshan Chakra never get vertically cropped!
+    const crop = customOutputDims
+      ? computeAspectCrop(
+          this.sourceMeta.width,
+          this.sourceMeta.height,
+          outputWidth,
+          outputHeight,
+          transform,
+        )
+      : computeAspectCrop(
+          this.sourceMeta.width,
+          this.sourceMeta.height,
+          cols,
+          rows,
+          transform,
+        );
+    const dstScaleX = customOutputDims ? cols / outputWidth : 1;
+    const dstScaleY = customOutputDims ? rows / outputHeight : 1;
 
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
@@ -372,10 +394,10 @@ export class ImageProcessingEngine {
       crop.sy,
       crop.sw,
       crop.sh,
-      crop.dx,
-      crop.dy,
-      crop.dw,
-      crop.dh,
+      crop.dx * dstScaleX,
+      crop.dy * dstScaleY,
+      crop.dw * dstScaleX,
+      crop.dh * dstScaleY,
     );
 
     const imageData = ctx.getImageData(0, 0, cols, rows).data;
