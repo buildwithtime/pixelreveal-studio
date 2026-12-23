@@ -128,4 +128,4 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and [C
 
 ## License
 
-Licensed under the [MIT License](LICENSE). Original PixelReveal Studio source code is MIT-licensed; third-party runtime/dev dependency notices (`mp4-muxer`, `vite`, `typescript`) and concept attributions are documented in [LICENSE](LICENSE) and [RESEARCH.md](RESEARCH.md).
+Licensed under the [MIT License](LICENSE). Original PixelReveal Studio source code is MIT-licensed; third-party dependency notices (`mp4-muxer`, `vite`, `typescript`) and concept attributions are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [RESEARCH.md](RESEARCH.md).
