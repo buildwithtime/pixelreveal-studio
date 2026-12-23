@@ -1,0 +1,1001 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#050810" />
+    <title>PixelReveal Studio — Local ASCII Portrait Video Creator</title>
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="dropOverlay" class="drop-overlay" hidden>
+      <div class="drop-overlay-card">
+        <div class="drop-glyph">[ + ]</div>
+        <h2>Drop Photograph to Convert</h2>
+        <p>JPG · JPEG · PNG · WEBP — processed 100% locally in memory</p>
+      </div>
+    </div>
+
+    <div class="studio-shell">
+      <header class="studio-header">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">@</div>
+          <div>
+            <h1>PixelReveal <span>Studio</span></h1>
+            <p class="brand-sub">ASCII &amp; Text Portrait Reveals</p>
+          </div>
+        </div>
+
+        <div class="mode-switcher" id="modeSwitcher" role="tablist" aria-label="Creation mode">
+          <button type="button" role="tab" data-mode="ascii" aria-selected="true" class="mode-tab active">
+            ASCII Portrait
+          </button>
+          <button type="button" role="tab" data-mode="text" aria-selected="false" class="mode-tab">
+            Text Portrait
+          </button>
+          <button type="button" role="tab" data-mode="experience" aria-selected="false" class="mode-tab">
+            Creative Experiences
+          </button>
+        </div>
+
+        <div class="header-badges">
+          <span class="pill pill-privacy" title="Zero uploads, zero accounts, zero cloud storage. Images live only in session memory.">
+            <span class="dot dot-green"></span>
+            100% Local · Private
+          </span>
+          <button id="backendToggleBtn" class="pill pill-btn" title="Click to toggle between WebGL2 GPU and Canvas2D fallback renderer">
+            <span class="dot dot-cyan"></span>
+            <span id="backendLabel">WebGL2 GPU</span>
+          </button>
+          <input id="recipeInput" type="file" accept=".json,application/json" hidden />
+          <button id="loadRecipeBtn" class="btn btn-ghost btn-sm" type="button" title="Import saved JSON style recipe (no media)">
+            Load Recipe
+          </button>
+          <button id="saveRecipeBtn" class="btn btn-ghost btn-sm" type="button" title="Export current style & animation settings as JSON recipe (no photo/audio)">
+            Save Recipe
+          </button>
+          <button id="shortcutsBtn" class="btn btn-ghost btn-sm" type="button" title="Keyboard shortcuts & tips (?)" aria-label="Keyboard shortcuts">
+            ?
+          </button>
+          <button id="clearSessionBtn" class="btn btn-ghost btn-sm" title="Immediately discard uploaded photo & audio from session memory">
+            Clear Session
+          </button>
+        </div>
+      </header>
+
+      <main class="studio-grid">
+        <!-- LEFT RAIL: Upload + Animation Presets -->
+        <aside class="panel panel-left">
+          <!-- 1. IMAGE UPLOAD -->
+          <section class="panel-section">
+            <div class="section-head">
+              <h2>1. Image Upload</h2>
+              <button id="loadSampleBtn" class="link-btn" type="button">Demo</button>
+            </div>
+
+            <div id="uploadZone" class="upload-zone" tabindex="0" role="button" aria-label="Upload photograph">
+              <input id="fileInput" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden />
+              <div class="upload-icon">&lt;/&gt;</div>
+              <p class="upload-title">Drop portrait or <span>browse</span></p>
+              <p class="upload-hint">JPG, JPEG, PNG, WEBP · never uploaded</p>
+            </div>
+
+            <div id="sourceMeta" class="meta-card">
+              <div class="meta-row">
+                <span class="meta-key">Source</span>
+                <span id="metaFileName" class="meta-val truncate">Demo Neon Portrait</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-key">Input</span>
+                <span id="metaDimensions" class="meta-val">720 × 1280 (9:16)</span>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">Output Aspect Ratio</label>
+              <div class="segmented" id="aspectRatioGroup">
+                <button type="button" data-aspect="9:16" class="seg-btn active">
+                  9:16 Portrait
+                  <small>1080×1920</small>
+                </button>
+                <button type="button" data-aspect="16:9" class="seg-btn">
+                  16:9 Landscape
+                  <small>1920×1080</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">Framing Mode</label>
+              <div class="segmented" id="fitModeGroup">
+                <button type="button" data-fit="cover" class="seg-btn active">Smart Cover</button>
+                <button type="button" data-fit="contain" class="seg-btn">Fit Contain</button>
+              </div>
+            </div>
+
+            <div class="control-group" id="cropControlsGroup">
+              <div class="label-row">
+                <label class="control-label">Focal Framing</label>
+                <button id="resetCropBtn" class="link-btn" type="button">Center</button>
+              </div>
+              <div class="crop-row">
+                <div id="focalPad" class="focal-pad" title="Drag to pan crop focal point without stretching">
+                  <div class="focal-grid"></div>
+                  <div id="focalFrame" class="focal-frame"></div>
+                  <div id="focalDot" class="focal-dot"></div>
+                </div>
+                <div class="crop-sliders">
+                  <div class="mini-slider">
+                    <span>Zoom <strong id="valZoom">1.00×</strong></span>
+                    <input id="inputZoom" type="range" min="1" max="2.5" step="0.02" value="1" />
+                  </div>
+                  <div class="mini-slider">
+                    <span>Pan X <strong id="valFocalX">50%</strong></span>
+                    <input id="inputFocalX" type="range" min="0" max="1" step="0.01" value="0.5" />
+                  </div>
+                  <div class="mini-slider">
+                    <span>Pan Y <strong id="valFocalY">50%</strong></span>
+                    <input id="inputFocalY" type="range" min="0" max="1" step="0.01" value="0.4" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. ANIMATION PRESETS -->
+          <section class="panel-section">
+            <div class="section-head">
+              <h2>2. Animation Presets</h2>
+              <span class="badge-ascii" id="modeBadgeTag">ASCII ONLY</span>
+            </div>
+
+            <div id="presetGrid" class="preset-grid"></div>
+            <div id="textPresetGrid" class="preset-grid" hidden></div>
+            <div id="experiencePickerWrap" hidden>
+              <div class="exp-filter-row" id="expCategoryFilter">
+                <button type="button" data-cat="all" class="exp-pill active">All (12)</button>
+                <button type="button" data-cat="portraits" class="exp-pill">Portraits</button>
+                <button type="button" data-cat="trees" class="exp-pill">Trees</button>
+                <button type="button" data-cat="cosmic" class="exp-pill">Cosmic</button>
+                <button type="button" data-cat="botanical" class="exp-pill">Flora</button>
+                <button type="button" data-cat="audio" class="exp-pill">Audio</button>
+              </div>
+              <div id="experienceCardGrid" class="exp-card-grid"></div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="inputDirection">Reveal Direction</label>
+              <select id="inputDirection" class="select-input">
+                <option value="center-out">Center Out</option>
+                <option value="edges-in">Edges In</option>
+                <option value="top-bottom">Top → Bottom</option>
+                <option value="bottom-top">Bottom → Top</option>
+                <option value="left-right">Left → Right</option>
+                <option value="right-left">Right → Left</option>
+              </select>
+            </div>
+
+            <div class="slider-group">
+              <div class="label-row">
+                <label for="inputDuration">Duration</label>
+                <output id="valDuration">6.0s</output>
+              </div>
+              <input id="inputDuration" type="range" min="2" max="30" step="0.5" value="6" />
+            </div>
+
+            <div class="slider-group">
+              <div class="label-row">
+                <label for="inputParticleDensity">Particle Density</label>
+                <output id="valParticleDensity">70%</output>
+              </div>
+              <input id="inputParticleDensity" type="range" min="0" max="1" step="0.02" value="0.7" />
+            </div>
+
+            <div class="slider-group">
+              <div class="label-row">
+                <label for="inputGlow">Glow Intensity</label>
+                <output id="valGlow">0.75</output>
+              </div>
+              <input id="inputGlow" type="range" min="0" max="1.5" step="0.05" value="0.75" />
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">Glow Quality</label>
+              <div class="tri-seg" id="glowQualityGroup">
+                <button type="button" data-glowq="off" class="seg-btn">Off</button>
+                <button type="button" data-glowq="fast" class="seg-btn">Fast</button>
+                <button type="button" data-glowq="high" class="seg-btn active">High</button>
+              </div>
+            </div>
+
+            <div class="slider-group">
+              <div class="label-row">
+                <label for="inputMotion">Subtle Movement</label>
+                <output id="valMotion">45%</output>
+              </div>
+              <input id="inputMotion" type="range" min="0" max="1" step="0.02" value="0.45" />
+            </div>
+
+            <div class="slider-group">
+              <div class="label-row">
+                <label for="inputScramble">Glyph Scramble</label>
+                <output id="valScramble">70%</output>
+              </div>
+              <input id="inputScramble" type="range" min="0" max="1" step="0.02" value="0.7" />
+            </div>
+
+            <div class="slider-group">
+              <div class="label-row">
+                <label for="inputRevealFrac">Reveal End (Hold)</label>
+                <output id="valRevealFrac">100%</output>
+              </div>
+              <input id="inputRevealFrac" type="range" min="0.45" max="1.0" step="0.01" value="1.0" />
+            </div>
+
+            <div class="toggle-row">
+              <label class="check-label">
+                <input id="inputExitDissolve" type="checkbox" />
+                <span>Seamless Exit Dissolve (Loop Out)</span>
+              </label>
+            </div>
+          </section>
+        </aside>
+
+        <!-- CENTER STAGE: Live ASCII Preview -->
+        <section class="stage-column">
+          <div class="stage-topbar">
+            <div class="stage-stats">
+              <span id="statGrid">Grid: —</span>
+              <span class="sep">·</span>
+              <span id="statGlyphs">Glyphs: —</span>
+              <span class="sep">·</span>
+              <span id="statFps">60 FPS</span>
+              <span class="sep">·</span>
+              <span id="statRenderMs">— ms</span>
+            </div>
+            <div class="stage-actions">
+              <span id="statAspectBadge" class="badge-dim">9:16 · 1080×1920</span>
+              <button id="copyAsciiBtn" class="btn btn-ghost btn-sm" type="button" title="Copy pure ASCII portrait text to clipboard">
+                Copy ASCII
+              </button>
+              <button id="saveTxtBtn" class="btn btn-ghost btn-sm" type="button" title="Download pure ASCII portrait as .txt">
+                Save TXT
+              </button>
+              <button id="snapshotBtn" class="btn btn-ghost btn-sm" type="button" title="Save full-resolution (1080p) pure ASCII frame as PNG">
+                Save PNG
+              </button>
+            </div>
+          </div>
+
+          <div class="stage-viewport" id="stageViewport">
+            <div id="canvasFrame" class="canvas-frame ratio-9-16">
+              <canvas id="previewCanvas" width="540" height="960"></canvas>
+              <canvas id="textCanvas" width="540" height="960" hidden></canvas>
+              <canvas id="experienceCanvas" width="540" height="960" hidden></canvas>
+              <canvas id="overlayCanvas" class="overlay-canvas" width="540" height="960"></canvas>
+              <div class="ascii-lock-tag" id="renderLockTag" title="Original photograph is never drawn on this canvas">
+                PURE ASCII RENDER
+              </div>
+              <div id="emptyState" class="empty-state" hidden>
+                <div class="empty-glyph">[ :: ]</div>
+                <h3>Session Cleared</h3>
+                <p>Drop a JPG, PNG, or WEBP photograph or load the demo portrait to begin.</p>
+                <button id="emptyLoadBtn" class="btn btn-primary btn-sm" type="button">Load Demo Portrait</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="transport-bar">
+            <div class="transport-buttons">
+              <button id="playPauseBtn" class="btn btn-primary btn-icon" type="button" aria-label="Play or Pause" title="Play / Pause (Space)">
+                ⏸
+              </button>
+              <button id="restartBtn" class="btn btn-ghost btn-icon" type="button" aria-label="Restart animation" title="Restart (R)">
+                ↺
+              </button>
+              <button id="loopBtn" class="btn btn-ghost btn-sm active-toggle" type="button" title="Toggle loop playback (←/→ step frames)">
+                Loop
+              </button>
+            </div>
+
+            <div class="scrubber-wrap">
+              <input id="timelineScrubber" type="range" min="0" max="1000" step="1" value="0" aria-label="Animation timeline" />
+              <div class="time-readout">
+                <span id="timeCurrent">0.00s</span> / <span id="timeTotal">6.00s</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="statusToast" class="status-toast" role="status" aria-live="polite" hidden></div>
+        </section>
+
+        <!-- RIGHT RAIL: Rendering Controls + Video Export -->
+        <aside class="panel panel-right">
+          <!-- 3. RENDERING CONTROLS (ASCII MODE) -->
+          <section class="panel-section" id="asciiRenderSection">
+            <div class="section-head">
+              <h2>3. Rendering Controls</h2>
+              <button id="resetRenderBtn" class="link-btn" type="button">Reset</button>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">Quick Studio Looks</label>
+              <div id="lookGrid" class="look-grid"></div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="inputColorMode">Colour Mode</label>
+              <div class="color-mode-row">
+                <select id="inputColorMode" class="select-input"></select>
+                <input id="inputCustomTint" type="color" value="#22d3ee" title="Custom duotone tint color" hidden />
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="inputCharset">Character Set</label>
+              <select id="inputCharset" class="select-input"></select>
+              <input
+                id="inputCustomChars"
+                class="text-input mono-input"
+                type="text"
+                value=" .:-=+*#%@"
+                placeholder="Sparse → dense characters"
+                hidden
+              />
+            </div>
+
+            <div class="slider-group">
+              <div class="label-row">
+                <label for="inputColumns">Detail (Columns)</label>
+                <output id="valColumns">108</output>
+              </div>
+              <input id="inputColumns" type="range" min="40" max="190" step="2" value="108" />
+            </div>
+
+            <div class="slider-group">
+              <div class="label-row">
+                <label for="inputCharSize">Character Size</label>
+                <output id="valCharSize">1.08×</output>
+              </div>
+              <input id="inputCharSize" type="range" min="0.7" max="1.45" step="0.02" value="1.08" />
+            </div>
+
+            <div class="two-col">
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputLetterSpacing">Letter Gap</label>
+                  <output id="valLetterSpacing">1.00</output>
+                </div>
+                <input id="inputLetterSpacing" type="range" min="0.8" max="1.4" step="0.02" value="1.0" />
+              </div>
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputLineSpacing">Line Gap</label>
+                  <output id="valLineSpacing">0.98</output>
+                </div>
+                <input id="inputLineSpacing" type="range" min="0.8" max="1.4" step="0.02" value="0.98" />
+              </div>
+            </div>
+
+            <div class="slider-group">
+              <div class="label-row">
+                <label for="inputContrast">Contrast</label>
+                <output id="valContrast">+18</output>
+              </div>
+              <input id="inputContrast" type="range" min="-80" max="80" step="1" value="18" />
+            </div>
+
+            <div class="slider-group">
+              <div class="label-row">
+                <label for="inputBrightness">Brightness</label>
+                <output id="valBrightness">+4</output>
+              </div>
+              <input id="inputBrightness" type="range" min="-60" max="60" step="1" value="4" />
+            </div>
+
+            <div class="slider-group">
+              <div class="label-row">
+                <label for="inputColorAccuracy">Colour Accuracy / Sat</label>
+                <output id="valColorAccuracy">1.15×</output>
+              </div>
+              <input id="inputColorAccuracy" type="range" min="0" max="1.8" step="0.05" value="1.15" />
+            </div>
+
+            <div class="slider-group">
+              <div class="label-row">
+                <label for="inputGamma">Tone Gamma</label>
+                <output id="valGamma">1.08</output>
+              </div>
+              <input id="inputGamma" type="range" min="0.6" max="1.8" step="0.02" value="1.08" />
+            </div>
+
+            <div class="slider-group">
+              <div class="label-row">
+                <label for="inputEdgeBoost">Edge Detail Boost</label>
+                <output id="valEdgeBoost">25%</output>
+              </div>
+              <input id="inputEdgeBoost" type="range" min="0" max="1" step="0.02" value="0.25" />
+            </div>
+
+            <div class="slider-group">
+              <div class="label-row">
+                <label for="inputBgThreshold">Backdrop Cutoff</label>
+                <output id="valBgThreshold">5%</output>
+              </div>
+              <input id="inputBgThreshold" type="range" min="0" max="0.35" step="0.01" value="0.05" />
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">Background Colour</label>
+              <div class="bg-picker-row">
+                <input id="inputBgColor" type="color" value="#05070d" aria-label="Background colour" />
+                <div class="swatches" id="bgSwatches">
+                  <button type="button" data-color="#05070d" style="background:#05070d" title="Obsidian"></button>
+                  <button type="button" data-color="#000000" style="background:#000000" title="Pure Black"></button>
+                  <button type="button" data-color="#07111e" style="background:#07111e" title="Midnight Blue"></button>
+                  <button type="button" data-color="#11071a" style="background:#11071a" title="Deep Violet"></button>
+                  <button type="button" data-color="#05130d" style="background:#05130d" title="Terminal Green"></button>
+                  <button type="button" data-color="#14090a" style="background:#14090a" title="Dark Crimson"></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <label class="check-label">
+                <input id="inputDithering" type="checkbox" checked />
+                <span>Ordered Dither (4×4)</span>
+              </label>
+              <label class="check-label">
+                <input id="inputInvert" type="checkbox" />
+                <span>Invert Tone</span>
+              </label>
+            </div>
+          </section>
+
+          <!-- 3B. TEXT PORTRAIT CONTROLS (TEXT MODE) -->
+          <section class="panel-section" id="textRenderSection" hidden>
+            <div class="section-head">
+              <h2>3. Text Portrait Controls</h2>
+              <button id="resetTextBtn" class="link-btn" type="button">Reset</button>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">Portrait Priority</label>
+              <div class="tri-seg" id="textPriorityGroup">
+                <button type="button" data-priority="likeness" class="seg-btn active" title="High-density micro-tokens for sharpest eyes, nose, lips & outline">Max Likeness</button>
+                <button type="button" data-priority="balanced" class="seg-btn" title="Clear facial resemblance with readable words">Balanced</button>
+                <button type="button" data-priority="readability" class="seg-btn" title="Intact phrases with generous spacing">Readable</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="inputTextCollection">Phrase Collection</label>
+              <select id="inputTextCollection" class="select-input"></select>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="inputCustomText">Custom Phrases / Names</label>
+              <textarea
+                id="inputCustomText"
+                class="textarea-input"
+                rows="3"
+                placeholder="One phrase per line or comma-separated (e.g. I LOVE YOU, Forever Maya, हमेशा)"
+              ></textarea>
+              <label class="check-label">
+                <input id="inputMixCustom" type="checkbox" />
+                <span>Mix custom phrases with collection</span>
+              </label>
+            </div>
+
+            <div class="control-group">
+              <div class="label-row">
+                <label class="control-label">Languages (multi-select)</label>
+                <span class="meta-key" id="selectedLangCount">1 active</span>
+              </div>
+              <div id="languageGrid" class="lang-grid"></div>
+              <div id="glyphWarningBox" class="glyph-warning" hidden></div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="inputTextFont">Font Family</label>
+              <select id="inputTextFont" class="select-input"></select>
+            </div>
+
+            <div class="two-col">
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputTextDensity">Rows</label>
+                  <output id="valTextDensity">56</output>
+                </div>
+                <input id="inputTextDensity" type="range" min="24" max="110" step="1" value="56" />
+              </div>
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputTextFontSize">Scale</label>
+                  <output id="valTextFontSize">1.00×</output>
+                </div>
+                <input id="inputTextFontSize" type="range" min="0.6" max="1.75" step="0.05" value="1.0" />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputTextMinFont">Min px</label>
+                  <output id="valTextMinFont">9</output>
+                </div>
+                <input id="inputTextMinFont" type="range" min="6" max="24" step="1" value="9" />
+              </div>
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputTextMaxFont">Max px</label>
+                  <output id="valTextMaxFont">28</output>
+                </div>
+                <input id="inputTextMaxFont" type="range" min="14" max="60" step="1" value="28" />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputTextWeight">Weight</label>
+                  <output id="valTextWeight">700</output>
+                </div>
+                <input id="inputTextWeight" type="range" min="400" max="900" step="100" value="700" />
+              </div>
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputTextLetterSpacing">Letter</label>
+                  <output id="valTextLetterSpacing">0.00</output>
+                </div>
+                <input id="inputTextLetterSpacing" type="range" min="-0.06" max="0.24" step="0.01" value="0" />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputTextLineSpacing">Line</label>
+                  <output id="valTextLineSpacing">0.94</output>
+                </div>
+                <input id="inputTextLineSpacing" type="range" min="0.72" max="1.35" step="0.02" value="0.94" />
+              </div>
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputTextRotation">Tilt°</label>
+                  <output id="valTextRotation">0°</output>
+                </div>
+                <input id="inputTextRotation" type="range" min="-35" max="35" step="1" value="0" />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputFacialDetail">Facial</label>
+                  <output id="valFacialDetail">82%</output>
+                </div>
+                <input id="inputFacialDetail" type="range" min="0" max="1" step="0.02" value="0.82" />
+              </div>
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputPortraitLikeness">Likeness</label>
+                  <output id="valPortraitLikeness">85%</output>
+                </div>
+                <input id="inputPortraitLikeness" type="range" min="0" max="1" step="0.02" value="0.85" />
+              </div>
+            </div>
+
+            <div class="slider-group">
+              <div class="label-row">
+                <label for="inputEdgePreservation">Edge Preservation (Eyes / Nose / Lips)</label>
+                <output id="valEdgePreservation">80%</output>
+              </div>
+              <input id="inputEdgePreservation" type="range" min="0" max="1" step="0.02" value="0.80" />
+            </div>
+
+            <div class="two-col">
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputWordSpacing">Word Gap</label>
+                  <output id="valWordSpacing">0.65</output>
+                </div>
+                <input id="inputWordSpacing" type="range" min="0.2" max="2.0" step="0.05" value="0.65" />
+              </div>
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputTextReps">Repeat</label>
+                  <output id="valTextReps">1×</output>
+                </div>
+                <input id="inputTextReps" type="range" min="1" max="4" step="1" value="1" />
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="inputTextOrientation">Text Orientation</label>
+              <select id="inputTextOrientation" class="select-input">
+                <option value="horizontal" selected>Horizontal</option>
+                <option value="diagonal">Diagonal</option>
+                <option value="alternating">Alternating Slant</option>
+                <option value="wave">Wave Flow</option>
+                <option value="radial">Radial Subtle</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="inputTextColorMode">Colour Mode</label>
+              <select id="inputTextColorMode" class="select-input">
+                <option value="sampled" selected>Sampled Portrait Colour</option>
+                <option value="monochrome">Monochrome Ink</option>
+                <option value="duotone">Duotone Gradient</option>
+              </select>
+            </div>
+
+            <div class="two-col" id="textMonoRow" hidden>
+              <div class="control-group">
+                <label class="control-label" for="inputMonoColor">Mono Ink</label>
+                <input id="inputMonoColor" type="color" value="#f8fafc" />
+              </div>
+            </div>
+
+            <div class="two-col" id="textDuoRow" hidden>
+              <div class="control-group">
+                <label class="control-label" for="inputDuoDark">Shadow Tint</label>
+                <input id="inputDuoDark" type="color" value="#312e81" />
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="inputDuoLight">Highlight Tint</label>
+                <input id="inputDuoLight" type="color" value="#f472b6" />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputTextContrast">Contrast</label>
+                  <output id="valTextContrast">+22</output>
+                </div>
+                <input id="inputTextContrast" type="range" min="-60" max="80" step="1" value="22" />
+              </div>
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputTextBrightness">Bright</label>
+                  <output id="valTextBrightness">+6</output>
+                </div>
+                <input id="inputTextBrightness" type="range" min="-50" max="50" step="1" value="6" />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputTextEdge">Edge</label>
+                  <output id="valTextEdge">30%</output>
+                </div>
+                <input id="inputTextEdge" type="range" min="0" max="1" step="0.02" value="0.3" />
+              </div>
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputTextCutoff">Cutoff</label>
+                  <output id="valTextCutoff">6%</output>
+                </div>
+                <input id="inputTextCutoff" type="range" min="0" max="0.35" step="0.01" value="0.06" />
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="inputTextBgColor">Background</label>
+              <div class="bg-picker-row">
+                <input id="inputTextBgColor" type="color" value="#05070d" />
+                <div class="swatches" id="textBgSwatches">
+                  <button type="button" data-color="#05070d" style="background:#05070d" title="Obsidian"></button>
+                  <button type="button" data-color="#000000" style="background:#000000" title="Pure Black"></button>
+                  <button type="button" data-color="#14070e" style="background:#14070e" title="Deep Rose"></button>
+                  <button type="button" data-color="#07101e" style="background:#07101e" title="Midnight"></button>
+                  <button type="button" data-color="#12091c" style="background:#12091c" title="Plum"></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <label class="check-label">
+                <input id="inputTextVarSize" type="checkbox" checked />
+                <span>Variable Size</span>
+              </label>
+              <label class="check-label">
+                <input id="inputTextMixedLang" type="checkbox" checked />
+                <span>Mixed Lang</span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <label class="check-label">
+                <input id="inputTextSupersample" type="checkbox" checked />
+                <span>2× Supersample</span>
+              </label>
+              <label class="check-label">
+                <input id="inputTextInvert" type="checkbox" />
+                <span>Invert Tone</span>
+              </label>
+            </div>
+          </section>
+
+          <!-- 3C. CREATIVE EXPERIENCE CONTROLS -->
+          <section class="panel-section" id="experienceRenderSection" hidden>
+            <div class="section-head">
+              <h2>3. Experience Controls</h2>
+              <button id="resetExpBtn" class="link-btn" type="button">Reset</button>
+            </div>
+
+            <div id="expInfoCard" class="meta-card">
+              <div class="meta-row">
+                <span class="meta-key">Active</span>
+                <span id="expActiveTitle" class="meta-val">Love Letter Portrait</span>
+              </div>
+              <p id="expActiveDesc" class="exp-desc">—</p>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="inputExpPhrase">Custom Phrase(s)</label>
+              <textarea
+                id="inputExpPhrase"
+                class="textarea-input"
+                rows="2"
+                placeholder="Optional custom phrase(s), comma or newline separated"
+              ></textarea>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="inputExpPalette">Colour Palette</label>
+              <select id="inputExpPalette" class="select-input">
+                <option value="signature" selected>Signature</option>
+                <option value="rose-gold">Rose Gold</option>
+                <option value="cyber-aurora">Cyber Aurora</option>
+                <option value="warm-candle">Warm Candle</option>
+                <option value="emerald-mist">Emerald Mist</option>
+              </select>
+            </div>
+
+            <div class="control-group" id="expSeasonWrap" hidden>
+              <label class="control-label" for="inputExpSeason">Season Mode</label>
+              <select id="inputExpSeason" class="select-input">
+                <option value="cycle" selected>All 4 Seasons (Animated Cycle)</option>
+                <option value="spring">Spring · Sakura</option>
+                <option value="summer">Summer · Canopy &amp; Fireflies</option>
+                <option value="autumn">Autumn · Amber Leaves</option>
+                <option value="winter">Winter · Frost &amp; Snow</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <div class="label-row">
+                <label class="control-label">Languages</label>
+                <span class="meta-key" id="expLangCount">4 active</span>
+              </div>
+              <div id="expLanguageGrid" class="lang-grid"></div>
+            </div>
+
+            <div class="two-col">
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputExpOrbit">Orbit</label>
+                  <output id="valExpOrbit">1.0×</output>
+                </div>
+                <input id="inputExpOrbit" type="range" min="0" max="2.5" step="0.1" value="1.0" />
+              </div>
+              <div class="slider-group">
+                <div class="label-row">
+                  <label for="inputExpParticles">Particles</label>
+                  <output id="valExpParticles">1.0×</output>
+                </div>
+                <input id="inputExpParticles" type="range" min="0.4" max="1.6" step="0.1" value="1.0" />
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="check-label">
+                <input id="inputExpFooterEnabled" type="checkbox" checked />
+                <span>Show Footer Message</span>
+              </label>
+              <input id="inputExpFooterText" class="text-input" type="text" placeholder="e.g. please forgive me" maxlength="44" />
+            </div>
+
+            <div class="toggle-row">
+              <label class="check-label">
+                <input id="inputExpBeat" type="checkbox" checked />
+                <span>Beat Reactive</span>
+              </label>
+              <label class="check-label" id="expBrushToggleWrap">
+                <input id="inputExpBrush" type="checkbox" checked />
+                <span>Hover Brush</span>
+              </label>
+            </div>
+          </section>
+
+          <!-- 4. VIDEO EXPORT -->
+          <section class="panel-section export-section">
+            <div class="section-head">
+              <h2>4. Video Export</h2>
+              <span id="encoderBadge" class="badge-dim">Checking…</span>
+            </div>
+
+            <div class="export-summary">
+              <div>
+                <span class="meta-key">Resolution</span>
+                <strong id="exportResLabel">1080 × 1920</strong>
+              </div>
+              <div>
+                <span class="meta-key">Format</span>
+                <strong>MP4 · H.264</strong>
+              </div>
+              <div>
+                <span class="meta-key">Frame Rate</span>
+                <strong id="exportFpsLabel">30 FPS</strong>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="control-group">
+                <label class="control-label" for="inputExportFps">FPS</label>
+                <select id="inputExportFps" class="select-input">
+                  <option value="30" selected>30 FPS</option>
+                  <option value="24">24 FPS</option>
+                  <option value="60">60 FPS</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="inputBitrate">Bitrate</label>
+                <select id="inputBitrate" class="select-input">
+                  <option value="8">8 Mbps</option>
+                  <option value="12" selected>12 Mbps</option>
+                  <option value="18">18 Mbps</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">Export Target Presets</label>
+              <div class="export-preset-grid" id="exportPresetGroup">
+                <button type="button" data-exp="reels-9x16" class="look-btn active">Reels 9:16</button>
+                <button type="button" data-exp="youtube-16x9" class="look-btn">YouTube 16:9</button>
+                <button type="button" data-exp="cinematic-60" class="look-btn">60fps Pro</button>
+                <button type="button" data-exp="compact" class="look-btn">Compact</button>
+              </div>
+            </div>
+
+            <!-- Optional Monospace Title / Handle Overlay (Phase 3) -->
+            <div class="audio-card">
+              <div class="label-row">
+                <label class="check-label">
+                  <input id="inputOverlayEnabled" type="checkbox" />
+                  <span class="control-label">Title / Handle Overlay</span>
+                </label>
+              </div>
+              <div id="overlayFieldsWrap" hidden>
+                <input id="inputOverlayTitle" class="text-input mono-input" type="text" placeholder="TITLE (e.g. PIXELREVEAL)" value="PIXELREVEAL" maxlength="32" />
+                <input id="inputOverlaySubtitle" class="text-input" type="text" placeholder="@handle or tagline" value="@pixelreveal.studio" maxlength="44" />
+                <div class="two-col">
+                  <select id="inputOverlayPosition" class="select-input">
+                    <option value="bottom" selected>Bottom</option>
+                    <option value="center-bottom">Lower Third</option>
+                    <option value="top">Top</option>
+                  </select>
+                  <div class="color-mode-row">
+                    <input id="inputOverlayColor" type="color" value="#eef2ff" title="Overlay text colour" />
+                    <label class="check-label"><input id="inputOverlayBackdrop" type="checkbox" checked /><span>Scrim</span></label>
+                  </div>
+                </div>
+                <div class="two-col">
+                  <div class="slider-group">
+                    <div class="label-row">
+                      <label for="inputOverlaySize">Size</label>
+                      <output id="valOverlaySize">1.0×</output>
+                    </div>
+                    <input id="inputOverlaySize" type="range" min="0.65" max="1.6" step="0.05" value="1.0" />
+                  </div>
+                  <div class="slider-group">
+                    <div class="label-row">
+                      <label for="inputOverlayFade">Appear</label>
+                      <output id="valOverlayFade">68%</output>
+                    </div>
+                    <input id="inputOverlayFade" type="range" min="0" max="0.9" step="0.02" value="0.68" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Optional Local Background Audio (Phase 2) -->
+            <div class="audio-card">
+              <div class="label-row">
+                <span class="control-label">Background Audio (Optional)</span>
+                <button id="clearAudioBtn" class="link-btn" type="button" hidden>Remove</button>
+              </div>
+              <input id="audioInput" type="file" accept=".mp3,.wav,.m4a,.ogg,.aac,.webm,audio/*" hidden />
+              <button id="addAudioBtn" class="btn btn-ghost btn-sm" type="button">
+                + Add Local Audio (MP3/WAV/M4A)
+              </button>
+              <div id="audioMetaWrap" hidden>
+                <div class="audio-file-row">
+                  <span id="audioFileName" class="meta-val truncate">—</span>
+                  <span id="audioDurationLabel" class="meta-key">0.0s</span>
+                </div>
+                <canvas id="audioWaveform" class="waveform-canvas" width="240" height="28"></canvas>
+                <div class="slider-group">
+                  <div class="label-row">
+                    <label for="inputAudioVolume">Volume</label>
+                    <output id="valAudioVolume">85%</output>
+                  </div>
+                  <input id="inputAudioVolume" type="range" min="0" max="1" step="0.02" value="0.85" />
+                </div>
+                <div class="slider-group">
+                  <div class="label-row">
+                    <label for="inputAudioOffset">Trim Start</label>
+                    <output id="valAudioOffset">0.0s</output>
+                  </div>
+                  <input id="inputAudioOffset" type="range" min="0" max="10" step="0.1" value="0" />
+                </div>
+                <div class="toggle-row">
+                  <label class="check-label"><input id="inputAudioFadeIn" type="checkbox" checked /><span>Fade In</span></label>
+                  <label class="check-label"><input id="inputAudioFadeOut" type="checkbox" checked /><span>Fade Out</span></label>
+                  <label class="check-label"><input id="inputAudioMute" type="checkbox" /><span>Mute</span></label>
+                </div>
+                <div class="toggle-row">
+                  <label class="check-label"><input id="inputBeatReactive" type="checkbox" checked /><span>Beat-Reactive Glow Pulse</span></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="export-progress-wrap" id="exportProgressWrap" hidden>
+              <div class="progress-bar">
+                <div id="exportProgressBar" class="progress-fill" style="width: 0%"></div>
+              </div>
+              <div class="progress-meta">
+                <span id="exportProgressMsg">Preparing…</span>
+                <span id="exportProgressPct">0%</span>
+              </div>
+            </div>
+
+            <div class="export-actions">
+              <button id="exportBtn" class="btn btn-export" type="button">
+                Export MP4 Video
+              </button>
+              <button id="cancelExportBtn" class="btn btn-danger btn-sm" type="button" hidden>
+                Cancel
+              </button>
+            </div>
+            <button id="exportBothBtn" class="btn btn-ghost btn-sm" type="button" title="Export both 9:16 (1080×1920) and 16:9 (1920×1080) MP4 files sequentially">
+              Export Both (9:16 + 16:9)
+            </button>
+
+            <p id="exportNote" class="export-note">
+              Frame-accurate local encoding via WebCodecs H.264 (with MediaRecorder fallback). No server upload.
+            </p>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <div id="shortcutsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle" hidden>
+      <div class="modal-card">
+        <div class="section-head">
+          <h2 id="shortcutsTitle">Keyboard Shortcuts & Privacy</h2>
+          <button id="closeShortcutsBtn" class="link-btn" type="button">Close</button>
+        </div>
+        <div class="shortcut-list">
+          <div><kbd>Space</kbd><span>Play / Pause preview</span></div>
+          <div><kbd>R</kbd><span>Restart animation</span></div>
+          <div><kbd>←</kbd> / <kbd>→</kbd><span>Step frame backward / forward</span></div>
+          <div><kbd>Ctrl</kbd> + <kbd>V</kbd><span>Paste image from clipboard</span></div>
+          <div><kbd>?</kbd><span>Toggle this shortcuts guide</span></div>
+          <div><kbd>Esc</kbd><span>Close dialog</span></div>
+        </div>
+        <p class="export-note">
+          <strong>100% Local Guarantee:</strong> Uploaded photographs and audio are processed strictly in browser memory and never leave your device. Original photos are never rendered in preview or exported video frames.
+        </p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
